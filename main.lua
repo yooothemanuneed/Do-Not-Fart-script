@@ -1,44 +1,64 @@
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local isAutoLooping = false
+-- 1. Create the RemoteEvent to tell the client to hold E
+local holdEvent = ReplicatedStorage:FindFirstChild("HoldPromptEvent")
+if not holdEvent then
+	holdEvent = Instance.new("RemoteEvent")
+	holdEvent.Name = "HoldPromptEvent"
+	holdEvent.Parent = ReplicatedStorage
+end
 
--- Teleports the player to each lever and holds its ProximityPrompt until it disappears
-local function teleportAndHoldAllLevers(player)
+local isRunning = false
+
+-- 2. Teleport to each lever and trigger the client hold until it completes
+local function autoCompleteLevers(player, statusBtn)
+	if isRunning then return end
+	isRunning = true
+
 	local character = player.Character
 	local rootPart = character and character:FindFirstChild("HumanoidRootPart")
 	if not rootPart then
-		warn("Character or HumanoidRootPart not found!")
+		isRunning = false
 		return
 	end
+
+	statusBtn.Text = "Running..."
+	statusBtn.BackgroundColor3 = Color3.fromRGB(210, 153, 34)
 
 	for _, obj in ipairs(workspace:GetDescendants()) do
 		if string.find(string.lower(obj.Name), "lever") then
 			local prompt = obj:FindFirstChildWhichIsA("ProximityPrompt", true)
 			local targetPart = obj:IsA("BasePart") and obj or obj:FindFirstChildWhichIsA("BasePart", true)
 
-			-- Only teleport if the prompt exists and is still visible (Enabled)
+			-- Only teleport if the prompt is still visible (Enabled)
 			if prompt and prompt.Enabled and targetPart then
 				-- Teleport 3 studs in front of the lever
 				rootPart.CFrame = targetPart.CFrame * CFrame.new(0, 0, 3)
-				task.wait(0.2)
+				task.wait(0.25)
 
-				-- Hold the prompt until it disappears (Enabled becomes false) or times out
-				prompt:InputHoldBegin()
+				-- Tell the client to hold E until the prompt disables
+				holdEvent:FireClient(player, prompt)
+
 				local startTime = os.clock()
-				while prompt.Enabled and (os.clock() - startTime) < (prompt.HoldDuration + 1) do
+				while prompt.Enabled and (os.clock() - startTime) < (prompt.HoldDuration + 1.5) do
 					task.wait(0.1)
 				end
-				prompt:InputHoldEnd()
 
 				task.wait(0.2)
 			end
 		end
 	end
 
-	print("Finished teleporting to all active levers!")
+	statusBtn.Text = "Completed!"
+	statusBtn.BackgroundColor3 = Color3.fromRGB(46, 160, 67)
+	task.wait(1.5)
+
+	statusBtn.Text = "Auto Complete Levers"
+	isRunning = false
 end
 
--- Build the Admin GUI for players
+-- 3. Build the Updated UI
 local function setupPlayerGui(player)
 	local playerGui = player:WaitForChild("PlayerGui")
 	if playerGui:FindFirstChild("AdminPanelGui") then return end
@@ -65,8 +85,8 @@ local function setupPlayerGui(player)
 
 	local panel = Instance.new("Frame")
 	panel.Name = "MainPanel"
-	panel.Size = UDim2.new(0, 220, 0, 155)
-	panel.Position = UDim2.new(0.5, -110, 0.5, -77)
+	panel.Size = UDim2.new(0, 220, 0, 110)
+	panel.Position = UDim2.new(0.5, -110, 0.5, -55)
 	panel.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
 	panel.Visible = false
 	panel.Parent = screenGui
@@ -84,47 +104,27 @@ local function setupPlayerGui(player)
 	title.TextSize = 13
 	title.Parent = panel
 
-	local function makeButton(name, text, yPos, color)
-		local btn = Instance.new("TextButton")
-		btn.Name = name
-		btn.Size = UDim2.new(0.85, 0, 0, 42)
-		btn.Position = UDim2.new(0.075, 0, 0, yPos)
-		btn.BackgroundColor3 = color
-		btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-		btn.Font = Enum.Font.GothamBold
-		btn.TextSize = 14
-		btn.Text = text
-		btn.Parent = panel
+	local autoCompleteBtn = Instance.new("TextButton")
+	autoCompleteBtn.Name = "AutoCompleteButton"
+	autoCompleteBtn.Size = UDim2.new(0.85, 0, 0, 46)
+	autoCompleteBtn.Position = UDim2.new(0.075, 0, 0, 44)
+	autoCompleteBtn.BackgroundColor3 = Color3.fromRGB(46, 160, 67)
+	autoCompleteBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	autoCompleteBtn.Font = Enum.Font.GothamBold
+	autoCompleteBtn.TextSize = 14
+	autoCompleteBtn.Text = "Auto Complete Levers"
+	autoCompleteBtn.Parent = panel
 
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, 8)
-		corner.Parent = btn
-
-		return btn
-	end
-
-	local turnOnBtn = makeButton("TurnOnButton", "Teleport & Pull All", 42, Color3.fromRGB(46, 160, 67))
-	local autoLoopBtn = makeButton("AutoLoopButton", "Toggle Auto-Loop", 94, Color3.fromRGB(56, 139, 253))
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 8)
+	corner.Parent = autoCompleteBtn
 
 	openBtn.MouseButton1Click:Connect(function()
 		panel.Visible = not panel.Visible
 	end)
 
-	turnOnBtn.MouseButton1Click:Connect(function()
-		isAutoLooping = false
-		task.spawn(teleportAndHoldAllLevers, player)
-	end)
-
-	autoLoopBtn.MouseButton1Click:Connect(function()
-		isAutoLooping = not isAutoLooping
-		print(player.Name .. " set Auto-Loop to:", isAutoLooping)
-
-		task.spawn(function()
-			while isAutoLooping do
-				teleportAndHoldAllLevers(player)
-				task.wait(2)
-			end
-		end)
+	autoCompleteBtn.MouseButton1Click:Connect(function()
+		task.spawn(autoCompleteLevers, player, autoCompleteBtn)
 	end)
 end
 
