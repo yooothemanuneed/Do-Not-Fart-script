@@ -8,18 +8,10 @@ if not holdEvent then
 	holdEvent.Parent = ReplicatedStorage
 end
 
-local isRunning = false
-
 local function autoCompleteLevers(player, statusBtn)
-	if isRunning then return end
-	isRunning = true
-
 	local character = player.Character
 	local rootPart = character and character:FindFirstChild("HumanoidRootPart")
-	if not rootPart then
-		isRunning = false
-		return
-	end
+	if not rootPart then return end
 
 	statusBtn.Text = "Completing Levers..."
 	statusBtn.BackgroundColor3 = Color3.fromRGB(210, 153, 34)
@@ -50,7 +42,6 @@ local function autoCompleteLevers(player, statusBtn)
 	task.wait(1.5)
 
 	statusBtn.Text = "Auto Complete Levers"
-	isRunning = false
 end
 
 local function setupPlayerGui(player)
@@ -117,8 +108,14 @@ local function setupPlayerGui(player)
 		panel.Visible = not panel.Visible
 	end)
 
+	local playerIsRunning = false
 	autoCompleteBtn.MouseButton1Click:Connect(function()
-		task.spawn(autoCompleteLevers, player, autoCompleteBtn)
+		if playerIsRunning then return end
+		playerIsRunning = true
+		task.spawn(function()
+			autoCompleteLevers(player, autoCompleteBtn)
+			playerIsRunning = false
+		end)
 	end)
 end
 
