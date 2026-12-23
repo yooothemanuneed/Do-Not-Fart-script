@@ -1,65 +1,44 @@
 local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
--- 1. Create or find the RemoteEvent automatically
-local leverEvent = ReplicatedStorage:FindFirstChild("AdminLeverEvent")
-if not leverEvent then
-	leverEvent = Instance.new("RemoteEvent")
-	leverEvent.Name = "AdminLeverEvent"
-	leverEvent.Parent = ReplicatedStorage
-end
-
--- 2. Server Lever Logic
 local isAutoLooping = false
-local debounce = false
 
-local function triggerAllLevers(player, targetState)
-	local foundCount = 0
+-- Teleports the player to each lever and holds its ProximityPrompt until it disappears
+local function teleportAndHoldAllLevers(player)
+	local character = player.Character
+	local rootPart = character and character:FindFirstChild("HumanoidRootPart")
+	if not rootPart then
+		warn("Character or HumanoidRootPart not found!")
+		return
+	end
 
 	for _, obj in ipairs(workspace:GetDescendants()) do
 		if string.find(string.lower(obj.Name), "lever") then
-			foundCount += 1
+			local prompt = obj:FindFirstChildWhichIsA("ProximityPrompt", true)
+			local targetPart = obj:IsA("BasePart") and obj or obj:FindFirstChildWhichIsA("BasePart", true)
 
-			for _, child in ipairs(obj:GetDescendants()) do
-				if child:IsA("BoolValue") then
-					if targetState ~= nil then
-						child.Value = targetState
-					else
-						child.Value = not child.Value
-					end
+			-- Only teleport if the prompt exists and is still visible (Enabled)
+			if prompt and prompt.Enabled and targetPart then
+				-- Teleport 3 studs in front of the lever
+				rootPart.CFrame = targetPart.CFrame * CFrame.new(0, 0, 3)
+				task.wait(0.2)
+
+				-- Hold the prompt until it disappears (Enabled becomes false) or times out
+				prompt:InputHoldBegin()
+				local startTime = os.clock()
+				while prompt.Enabled and (os.clock() - startTime) < (prompt.HoldDuration + 1) do
+					task.wait(0.1)
 				end
+				prompt:InputHoldEnd()
+
+				task.wait(0.2)
 			end
 		end
 	end
 
-	print("Detected and triggered " .. foundCount .. " lever objects.")
+	print("Finished teleporting to all active levers!")
 end
 
-leverEvent.OnServerEvent:Connect(function(player, action)
-	if debounce then return end
-	debounce = true
-	task.delay(0.5, function() debounce = false end)
-
-	if action == "TurnOn" then
-		isAutoLooping = false
-		triggerAllLevers(player, true)
-	elseif action == "ToggleAuto" then
-		isAutoLooping = not isAutoLooping
-		print(player.Name .. " set Auto-Loop to:", isAutoLooping)
-
-		task.spawn(function()
-			while isAutoLooping do
-				triggerAllLevers(player, true)
-				task.wait(2)
-				if not isAutoLooping then break end
-				triggerAllLevers(player, false)
-				task.wait(2)
-			end
-		end)
-	end
-end)
-
--- 3. Build the GUI for each player when they join
+-- Build the Admin GUI for players
 local function setupPlayerGui(player)
 	local playerGui = player:WaitForChild("PlayerGui")
 	if playerGui:FindFirstChild("AdminPanelGui") then return end
@@ -124,17 +103,16 @@ local function setupPlayerGui(player)
 		return btn
 	end
 
-	local turnOnBtn = makeButton("TurnOnButton", "Force Lever ON", 42, Color3.fromRGB(46, 160, 67))
+	local turnOnBtn = makeButton("TurnOnButton", "Teleport & Pull All", 42, Color3.fromRGB(46, 160, 67))
 	local autoLoopBtn = makeButton("AutoLoopButton", "Toggle Auto-Loop", 94, Color3.fromRGB(56, 139, 253))
 
-	-- Server-compatible button connections
 	openBtn.MouseButton1Click:Connect(function()
 		panel.Visible = not panel.Visible
 	end)
 
 	turnOnBtn.MouseButton1Click:Connect(function()
 		isAutoLooping = false
-		triggerAllLevers(player, true)
+		task.spawn(teleportAndHoldAllLevers, player)
 	end)
 
 	autoLoopBtn.MouseButton1Click:Connect(function()
@@ -143,17 +121,13 @@ local function setupPlayerGui(player)
 
 		task.spawn(function()
 			while isAutoLooping do
-				triggerAllLevers(player, true)
-				task.wait(2)
-				if not isAutoLooping then break end
-				triggerAllLevers(player, false)
+				teleportAndHoldAllLevers(player)
 				task.wait(2)
 			end
 		end)
 	end)
 end
 
--- Run for players already in game and future players
 for _, p in ipairs(Players:GetPlayers()) do
 	task.spawn(setupPlayerGui, p)
 end
