@@ -53,60 +53,21 @@ local function setupPlayerGui(player)
 	screenGui.ResetOnSpawn = false
 	screenGui.Parent = playerGui
 
-	local openBtn = Instance.new("TextButton")
-	openBtn.Name = "OpenToggle"
-	openBtn.Size = UDim2.new(0, 140, 0, 36)
-	openBtn.Position = UDim2.new(0, 15, 0.5, -18)
-	openBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
-	openBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-	openBtn.Font = Enum.Font.GothamBold
-	openBtn.TextSize = 14
-	openBtn.Text = "⚙️ Levers"
-	openBtn.Parent = screenGui
-
-	local openCorner = Instance.new("UICorner")
-	openCorner.CornerRadius = UDim.new(0, 8)
-	openCorner.Parent = openBtn
-
-	local panel = Instance.new("Frame")
-	panel.Name = "MainPanel"
-	panel.Size = UDim2.new(0, 230, 0, 110)
-	panel.Position = UDim2.new(0.5, -115, 0.5, -55)
-	panel.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
-	panel.Visible = false
-	panel.Parent = screenGui
-
-	local panelCorner = Instance.new("UICorner")
-	panelCorner.CornerRadius = UDim.new(0, 12)
-	panelCorner.Parent = panel
-
-	local title = Instance.new("TextLabel")
-	title.Size = UDim2.new(1, 0, 0, 35)
-	title.BackgroundTransparency = 1
-	title.Text = "AUTO COMPLETE LEVERS"
-	title.TextColor3 = Color3.fromRGB(200, 200, 210)
-	title.Font = Enum.Font.GothamBold
-	title.TextSize = 13
-	title.Parent = panel
-
+	-- Single standalone button on the left side of the screen
 	local autoCompleteBtn = Instance.new("TextButton")
 	autoCompleteBtn.Name = "AutoCompleteButton"
-	autoCompleteBtn.Size = UDim2.new(0.85, 0, 0, 46)
-	autoCompleteBtn.Position = UDim2.new(0.075, 0, 0, 44)
+	autoCompleteBtn.Size = UDim2.new(0, 190, 0, 44)
+	autoCompleteBtn.Position = UDim2.new(0, 15, 0.5, -22)
 	autoCompleteBtn.BackgroundColor3 = Color3.fromRGB(46, 160, 67)
 	autoCompleteBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 	autoCompleteBtn.Font = Enum.Font.GothamBold
 	autoCompleteBtn.TextSize = 14
 	autoCompleteBtn.Text = "Auto Complete Levers"
-	autoCompleteBtn.Parent = panel
+	autoCompleteBtn.Parent = screenGui
 
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 8)
 	corner.Parent = autoCompleteBtn
-
-	openBtn.MouseButton1Click:Connect(function()
-		panel.Visible = not panel.Visible
-	end)
 
 	local playerIsRunning = false
 	autoCompleteBtn.MouseButton1Click:Connect(function()
