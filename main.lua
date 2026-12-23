@@ -8,16 +8,14 @@ if not holdEvent then
 	holdEvent.Parent = ReplicatedStorage
 end
 
--- Helper: Teleports to all active levers and holds E until each completes
+-- Button 1 logic: Only completes active levers
 local function runAutoLevers(player, statusBtn)
 	local character = player.Character
 	local rootPart = character and character:FindFirstChild("HumanoidRootPart")
 	if not rootPart then return end
 
-	if statusBtn then
-		statusBtn.Text = "Completing Levers..."
-		statusBtn.BackgroundColor3 = Color3.fromRGB(210, 153, 34)
-	end
+	statusBtn.Text = "Completing Levers..."
+	statusBtn.BackgroundColor3 = Color3.fromRGB(210, 153, 34)
 
 	for _, obj in ipairs(workspace:GetDescendants()) do
 		if string.find(string.lower(obj.Name), "lever") then
@@ -41,18 +39,14 @@ local function runAutoLevers(player, statusBtn)
 	end
 end
 
--- Helper: Completes levers first, then teleports through stage checkpoints/finish
+-- Button 2 logic: Only teleports through stage checkpoints/finish
 local function runAutoStage(player, statusBtn)
 	local character = player.Character
 	local rootPart = character and character:FindFirstChild("HumanoidRootPart")
 	if not rootPart then return end
 
-	-- Step 1: Complete all levers first
-	runAutoLevers(player, statusBtn)
-
-	-- Step 2: Find stage checkpoints or finish parts in Workspace
 	statusBtn.Text = "Completing Stage..."
-	statusBtn.BackgroundColor3 = Color3.fromRGB(56, 139, 253)
+	statusBtn.BackgroundColor3 = Color3.fromRGB(210, 153, 34)
 
 	local stageTargets = {}
 	for _, obj in ipairs(workspace:GetDescendants()) do
@@ -64,7 +58,6 @@ local function runAutoStage(player, statusBtn)
 		end
 	end
 
-	-- Sort numbered checkpoints/stages in ascending order (e.g., Stage1, Stage2, Finish)
 	table.sort(stageTargets, function(a, b)
 		local numA = tonumber(string.match(a.Name, "%d+")) or 999999
 		local numB = tonumber(string.match(b.Name, "%d+")) or 999999
@@ -74,7 +67,6 @@ local function runAutoStage(player, statusBtn)
 		return numA < numB
 	end)
 
-	-- Teleport 3 studs above each checkpoint/finish part to trigger Touched events
 	for _, part in ipairs(stageTargets) do
 		if part and part.Parent then
 			rootPart.CFrame = part.CFrame + Vector3.new(0, 3, 0)
@@ -92,7 +84,6 @@ local function setupPlayerGui(player)
 	screenGui.ResetOnSpawn = false
 	screenGui.Parent = playerGui
 
-	-- Button 1: Auto Complete Levers Only
 	local leversBtn = Instance.new("TextButton")
 	leversBtn.Name = "AutoLeversButton"
 	leversBtn.Size = UDim2.new(0, 190, 0, 42)
@@ -108,7 +99,6 @@ local function setupPlayerGui(player)
 	leversCorner.CornerRadius = UDim.new(0, 8)
 	leversCorner.Parent = leversBtn
 
-	-- Button 2: Auto Complete Stage (Includes Levers + Checkpoints/Finish)
 	local stageBtn = Instance.new("TextButton")
 	stageBtn.Name = "AutoStageButton"
 	stageBtn.Size = UDim2.new(0, 190, 0, 42)
